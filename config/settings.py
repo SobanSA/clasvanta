@@ -31,6 +31,7 @@ INSTALLED_APPS = [
     'academics',
     'attendance',
     'fines',
+    'external_portal.apps.ExternalPortalConfig',
 ]
 
 MIDDLEWARE = [
@@ -57,6 +58,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'academics.context_processors.app_branding',
+                'external_portal.context_processors.portal_navigation',
             ],
         },
     },

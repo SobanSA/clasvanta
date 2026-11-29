@@ -1,0 +1,62 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}External portal | {{ app_branding.app_name }}{% endblock %}
+{% block crumb %}Settings / External portal{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'external_portal/portal.css' %}?v=2812-simple"><script defer src="{% static 'external_portal/portal.js' %}?v=2812-simple"></script>{% endblock %}
+{% block content %}
+<div class="page-heading"><span class="eyebrow">SUPER ADMIN</span><h1>External portal</h1><p>Configure the official login link and distribute authorized external login details to students and lecturers.</p></div>
+<section class="panel ep-panel">
+  <h2>Portal settings</h2>
+  <form method="post" class="ep-form" autocomplete="off">
+    {% csrf_token %}<input type="hidden" name="action" value="settings">
+    <label class="ep-check"><input type="checkbox" name="enabled" {% if enabled %}checked{% endif %}> Enable external portal</label>
+    <div class="ep-grid">
+      <div class="ep-field"><label for="ep-name">Portal name</label><input id="ep-name" name="display_name" value="{{ portal_name }}" required maxlength="80"></div>
+      <div class="ep-field"><label for="ep-url">Official login URL</label><input id="ep-url" name="portal_url" type="url" value="{{ portal_url }}" placeholder="https://portal.example.edu.pk/login" maxlength="500"></div>
+    </div>
+    <div class="ep-field"><label for="ep-key">Encryption key (Base64)</label>
+      <div class="ep-secret-row"><input id="ep-key" type="password" name="encryption_key" autocomplete="new-password" spellcheck="false" maxlength="100" placeholder="{% if key_set %}Key saved — leave blank to keep{% else %}Paste or generate a key{% endif %}"><button class="btn btn-secondary" id="ep-key-toggle" type="button" aria-controls="ep-key" aria-pressed="false">Show</button><button class="btn btn-secondary" id="ep-key-generate" type="button">Generate</button></div>
+      <small class="help-text">{% if key_set %}Encryption key configured.{% else %}No key configured. A key is needed only to store login details.{% endif %} Use 32 random bytes encoded as Base64. Keep a private backup of the key. Leave blank to keep the saved key.</small>
+      <small class="help-text">Changing the URL or encryption key requires removing existing saved credentials first. Never use a link containing a password or private token.</small>
+    </div>
+    <div class="ep-field"><label for="ep-settings-confirm">Your Clasvanta password</label><input id="ep-settings-confirm" type="password" name="current_password" autocomplete="current-password" required maxlength="4096"></div>
+    <div><button class="btn btn-primary" type="submit">Save settings</button></div>
+  </form>
+</section>
+<section class="panel ep-panel">
+  <h2>Save individual credentials</h2><p class="help-text">Use the existing registration number (student) or teacher ID (lecturer). Saving again replaces only that person's external credentials, not their Clasvanta password.</p>
+  <form method="post" class="ep-form" autocomplete="off">
+    {% csrf_token %}<input type="hidden" name="action" value="save_credential">
+    <div class="ep-grid">
+      <div class="ep-field"><label for="ep-role">Account type</label><select id="ep-role" name="role" required><option value="STUDENT">Student</option><option value="LECTURER">Lecturer</option></select></div>
+      <div class="ep-field"><label for="ep-account">Registration number / teacher ID</label><input id="ep-account" name="account_id" maxlength="150" required></div>
+      <div class="ep-field"><label for="ep-external-username">External username</label><input id="ep-external-username" name="portal_username" maxlength="256" required autocomplete="off" spellcheck="false"></div>
+      <div class="ep-field"><label for="ep-external-password">External password</label><input id="ep-external-password" type="password" name="portal_password" maxlength="512" required autocomplete="new-password"></div>
+    </div>
+    <div class="ep-field"><label for="ep-manual-confirm">Your Clasvanta password</label><input id="ep-manual-confirm" type="password" name="current_password" required maxlength="4096" autocomplete="current-password"></div>
+    <div><button class="btn btn-primary" type="submit">Save credentials</button></div>
+  </form>
+</section>
+<section class="panel ep-panel">
+  <h2>Import credentials from CSV</h2><p class="help-text">Student header: <code>registration_no,portal_username,portal_password</code><br>Lecturer header: <code>lecturer_id,portal_username,portal_password</code>. UTF-8 CSV, up to 1,000 rows / 256 KiB. A failed row cancels the entire import.</p>
+  <p class="ep-actions"><a href="{% static 'external_portal/students.csv' %}" download>Student CSV template</a><a href="{% static 'external_portal/lecturers.csv' %}" download>Lecturer CSV template</a></p>
+  <form method="post" enctype="multipart/form-data" class="ep-form" autocomplete="off">
+    {% csrf_token %}<input type="hidden" name="action" value="import">
+    <div class="ep-grid"><div class="ep-field"><label for="ep-import-role">Account type</label><select id="ep-import-role" name="role" required><option value="STUDENT">Students</option><option value="LECTURER">Lecturers</option></select></div><div class="ep-field"><label for="ep-csv">CSV file</label><input id="ep-csv" type="file" name="credentials_csv" accept=".csv,text/csv" required></div></div>
+    <div class="ep-field"><label for="ep-import-confirm">Your Clasvanta password</label><input id="ep-import-confirm" type="password" name="current_password" required maxlength="4096" autocomplete="current-password"></div>
+    <div><button class="btn btn-primary" type="submit">Import credentials</button></div>
+  </form>
+</section>
+<section class="panel ep-panel">
+  <h2>Saved credentials</h2><p>{{ student_count }} student(s) · {{ lecturer_count }} lecturer(s). Passwords are never displayed here.</p>
+  <form method="get" class="ep-form"><div class="ep-actions"><input class="ep-search" name="q" maxlength="150" value="{{ query }}" placeholder="Search name or account ID" aria-label="Search saved credentials"><button class="btn btn-secondary" type="submit">Search</button>{% if query %}<a href="{% url 'external_portal:settings' %}">Clear search</a>{% endif %}</div></form>
+  <form method="post" class="ep-form ep-list-form" autocomplete="off">
+    {% csrf_token %}<input type="hidden" name="action" value="remove">
+    <div class="ep-table"><table><thead><tr><th scope="col">Select</th><th scope="col">Account ID</th><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Updated</th></tr></thead><tbody>
+      {% for record in page %}<tr><td><input type="radio" name="credential_id" value="{{ record.pk }}" aria-label="Select {{ record.user.username }}" required></td><td>{{ record.user.username }}</td><td>{{ record.user.get_full_name|default:'—' }}</td><td>{{ record.role|title }}</td><td>{{ record.updated_at|date:'j M Y' }}</td></tr>{% empty %}<tr><td colspan="5">No saved credentials found.</td></tr>{% endfor %}
+    </tbody></table></div>
+    {% if page.object_list %}<div class="ep-field"><label for="ep-remove-confirm">Your Clasvanta password</label><input id="ep-remove-confirm" type="password" name="current_password" required maxlength="4096" autocomplete="current-password"></div><div><button class="btn btn-danger-soft" type="submit">Remove selected credentials</button></div>{% endif %}
+  </form>
+  {% if page.paginator.num_pages > 1 %}<p class="ep-actions">{% if page.has_previous %}<a href="?q={{ query|urlencode }}&amp;page={{ page.previous_page_number }}">Previous</a>{% endif %}<span>Page {{ page.number }} of {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?q={{ query|urlencode }}&amp;page={{ page.next_page_number }}">Next</a>{% endif %}</p>{% endif %}
+  {% if student_count or lecturer_count %}<details class="ep-danger"><summary>Remove all saved external credentials</summary><p class="help-text">Use only when changing the portal link or key, or withdrawing all external credentials. This does not delete users or change university passwords.</p><form method="post" class="ep-form" autocomplete="off">{% csrf_token %}<input type="hidden" name="action" value="remove_all"><div class="ep-field"><label for="ep-remove-all-text">Type REMOVE ALL</label><input id="ep-remove-all-text" name="confirmation" required></div><div class="ep-field"><label for="ep-remove-all-password">Your Clasvanta password</label><input id="ep-remove-all-password" type="password" name="current_password" required maxlength="4096" autocomplete="current-password"></div><div><button class="btn btn-danger-soft" type="submit">Remove all external credentials</button></div></form></details>{% endif %}
+</section>
+{% endblock %}

@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.urls import include as external_portal_include
 from django.contrib.auth import views as auth_views
 from django.urls import path
 from django.views.generic import RedirectView
@@ -64,5 +65,6 @@ urlpatterns = [
     path('fines/student/<int:student_id>/', fine_views.fine_student_detail, name='fine_student_detail'),
     path('fines/challan/<int:student_id>/', fine_views.fine_challan, name='fine_challan'),
     path('reports/', report_views.reports, name='reports'),
+    path('external-portal/', external_portal_include('external_portal.urls')),
     path('admin/', admin.site.urls),
 ]

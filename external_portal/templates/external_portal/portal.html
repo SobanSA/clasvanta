@@ -1,0 +1,31 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}{{ portal_name }} | {{ app_branding.app_name }}{% endblock %}
+{% block crumb %}{{ portal_name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'external_portal/portal.css' %}?v=2812-ui1"><script defer src="{% static 'external_portal/portal.js' %}?v=2812-ui1"></script>{% endblock %}
+{% block content %}
+<div class="page-heading"><span class="eyebrow">EXTERNAL PORTAL</span><h1>{{ portal_name }}</h1><p>Access your institution’s official portal.</p></div>
+<section class="panel ep-panel ep-portal">
+  <a class="btn btn-primary ep-open" href="{{ portal_url }}" target="_blank" rel="noopener noreferrer">Open {{ portal_name }} ↗</a>
+  <p class="help-text">{{ portal_url }} · Opens in a new tab.</p>
+  <hr class="ep-divider">
+  <h2>Your login details</h2>
+  {% if credential_pair %}
+    <div id="ep-secret-area">
+      <label for="ep-username">Username</label><div class="ep-secret-row"><input id="ep-username" type="text" value="{{ credential_pair.0 }}" readonly autocomplete="off" spellcheck="false"><button class="btn btn-secondary ep-copy" type="button" data-copy="ep-username" aria-label="Copy username" title="Copy username">⧉</button></div>
+      <label for="ep-password">Password</label><div class="ep-secret-row"><input id="ep-password" type="password" value="{{ credential_pair.1 }}" readonly autocomplete="off"><button class="btn btn-secondary ep-toggle" type="button" aria-controls="ep-password" aria-label="Show password" aria-pressed="false">Show</button><button class="btn btn-secondary ep-copy" type="button" data-copy="ep-password" aria-label="Copy password" title="Copy password">⧉</button></div>
+      <p id="ep-status" class="help-text" role="status" aria-live="polite"></p>
+      <p class="help-text">Details clear from this page after two minutes or when you leave. Copied text may remain in your clipboard.</p><p><a class="btn btn-secondary" href="{% url 'external_portal:portal' %}">Hide login details</a></p>
+    </div>
+  {% elif has_credentials %}
+    <p>Enter your current Clasvanta password to view and copy your external login details.</p>
+    <form method="post" class="ep-form" autocomplete="off">{% csrf_token %}<div class="ep-field"><label for="ep-current-password">Clasvanta password</label><div class="ep-secret-row ep-current-row">
+      <input id="ep-current-password" name="current_password" type="password" maxlength="4096" autocomplete="current-password" required>
+      <button class="btn btn-secondary ep-current-toggle" id="ep-current-toggle" type="button" aria-controls="ep-current-password" aria-label="Show Clasvanta password" title="Show Clasvanta password" aria-pressed="false" hidden>
+        <svg class="ep-eye-open" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg class="ep-eye-closed" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3l18 18M10.6 10.6a2 2 0 0 0 2.8 2.8M9 5.4A11.3 11.3 0 0 1 12 5c6.5 0 10 7 10 7a15.8 15.8 0 0 1-2.4 3.2M6.2 6.2C3.5 8.5 2 12 2 12s3.5 7 10 7a11 11 0 0 0 5.3-1.4"/></svg>
+      </button>
+    </div></div><div><button class="btn btn-primary" type="submit">Show login details</button></div></form>
+  {% else %}<p>No login details have been provided. You can still open the official portal. Contact your campus administrator if needed.</p>{% endif %}
+  <p class="help-text">These credentials are separate from your Clasvanta login. Password changes on the official portal are not synchronized.</p>
+</section>
+{% endblock %}

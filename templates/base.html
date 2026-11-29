@@ -55,6 +55,7 @@
      <a href="{% url 'attendance_settings_manage' %}">Attendance settings</a>
      <a href="{% url 'fine_settings_manage' %}">Fine settings</a>
      {% if user.is_superuser %}<a href="{% url 'branding_settings_manage' %}">Application branding</a>{% endif %}
+     {% if user.is_superuser %}<a href="{% url 'external_portal:settings' %}">External Portal</a>{% endif %}
    </div></details>
    <a href="{% url 'admin:index' %}" class="subnav"><span class="nav-icon">⚙</span> Advanced administration</a>
    {% elif user.role == 'ACCOUNTS' %}
@@ -72,17 +73,17 @@
    <a href="{% url 'makeup_classes' %}"><span class="nav-icon">＋</span> Make-up classes</a>
    <a href="{% url 'audit_log' %}"><span class="nav-icon">◷</span> Attendance audit log</a>
    {% else %}
-   <a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}"><span class="nav-icon">▦</span> Overview</a>
    <a href="{% url 'student_my_attendance' %}" class="{% if request.resolver_match.url_name == 'student_my_attendance' %}active{% endif %}"><span class="nav-icon">✓</span> My Attendance</a>
    <a href="{% url 'student_schedule' %}" class="{% if request.resolver_match.url_name == 'student_schedule' %}active{% endif %}"><span class="nav-icon">▤</span> My Schedule</a>
    <a href="{% url 'student_fines' %}" class="{% if request.resolver_match.url_name == 'student_fines' %}active{% endif %}"><span class="nav-icon">¤</span> My Fines</a>
    <a href="{% url 'student_profile' %}" class="{% if request.resolver_match.url_name == 'student_profile' %}active{% endif %}"><span class="nav-icon">○</span> My Profile</a>
    {% endif %}
+   {% if external_portal_nav %}<a href="{% url 'external_portal:portal' %}" class="{% if request.resolver_match.namespace == 'external_portal' %}active{% endif %}"><span class="nav-icon">↗</span> {{ external_portal_nav }}</a>{% endif %}
  </nav>
- <div class="side-bottom"><div class="avatar">{{ user.username|slice:":1"|upper }}</div><div class="side-user"><strong>{{ user.get_full_name|default:user.username|truncatechars:22 }}</strong><small>{% if user.is_superuser %}Administrator{% else %}{{ user.get_role_display }}{% endif %}</small></div></div>
+ <div class="side-bottom"><div class="avatar">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</div><div class="side-user"><strong>{{ user.get_full_name|default:user.username|truncatechars:22 }}</strong><small>{% if user.is_superuser %}Administrator{% else %}{{ user.get_role_display }}{% endif %}</small></div></div>
 </aside>
 <div class="page-wrap">
-<header class="topbar"><button type="button" class="icon-button mobile-menu" id="openMenu" aria-label="Open menu">☰</button><div class="crumb">{{ app_branding.app_name }} <span>/</span> {% block crumb %}Dashboard{% endblock %}</div><div class="top-right"><span class="top-date">{% now 'l, j F Y' %}</span><div class="top-avatar">{{ user.username|slice:":1"|upper }}</div><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-button" type="submit">Sign out</button></form></div></header>
+<header class="topbar"><button type="button" class="icon-button mobile-menu" id="openMenu" aria-label="Open menu">☰</button><div class="crumb">{{ app_branding.app_name }} <span>/</span> {% block crumb %}Dashboard{% endblock %}</div><div class="top-right"><span class="top-date">{% now 'l, j F Y' %}</span><div class="top-avatar">{{ user.get_full_name|default:user.username|slice:":1"|upper }}</div><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="text-button" type="submit">Sign out</button></form></div></header>
 <main class="content-wrap">
 {% for message in messages %}<div class="alert {% if message.tags == 'error' %}alert-error{% else %}alert-success{% endif %}" role="alert">{{ message }}</div>{% endfor %}
 {% block content %}{% endblock %}
