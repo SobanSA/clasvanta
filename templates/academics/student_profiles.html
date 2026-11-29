@@ -12,10 +12,10 @@
   {% if truncated %}<p class="help-text">Showing the first {{ search_limit }} results. Refine the search to find a specific student.</p>{% endif %}
   <div class="staff-profile-results-list">
     {% for student in results %}
-    <a class="staff-profile-result" href="{% url 'student_profile_detail' student.pk %}">
-      <div><strong>{{ student.user.get_full_name|default:student.user.username }}</strong><small>{{ student.user.username }}{% if student.father_name %} · Father: {{ student.father_name }}{% endif %}</small>{% if student.whatsapp_number %}<small>{{ student.whatsapp_number }}</small>{% endif %}</div>
-      <span class="status-pill {% if student.user.is_active %}done{% endif %}">{% if student.user.is_active %}Active{% else %}Inactive{% endif %}</span><span aria-hidden="true">›</span>
-    </a>
+    <article class="staff-profile-result">
+      <div><a href="{% url 'student_profile_detail' student.pk %}"><strong>{{ student.user.get_full_name|default:student.user.username }}</strong><small>{{ student.user.username }}{% if student.father_name %} · Father: {{ student.father_name }}{% endif %}</small></a>{% if not student.missing_whatsapp_number %}<small><a class="contact-number" href="https://wa.me/{{ student.whatsapp_number|cut:'+' }}" target="_blank" rel="noopener noreferrer" title="Open WhatsApp chat (opens in a new tab)">{{ student.whatsapp_number }}</a></small>{% endif %}</div>
+      <span class="status-pill {% if student.user.is_active %}done{% endif %}">{% if student.user.is_active %}Active{% else %}Inactive{% endif %}</span><a class="btn btn-small btn-secondary" href="{% url 'student_profile_detail' student.pk %}">Profile</a>
+    </article>
     {% empty %}<p class="empty-cell">No students match this search. Try a different name or registration number.</p>{% endfor %}
   </div>
 </section>

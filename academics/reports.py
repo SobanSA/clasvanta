@@ -1,4 +1,4 @@
-"""Administrator reporting for Clasvanta v2.8.1.
+"""Administrator reporting for Clasvanta v2.8.5.
 
 Reports deliberately derive state from the existing timetable and attendance
 models. A recurring/approved occurrence is scheduled; only a SUBMITTED
