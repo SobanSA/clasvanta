@@ -22,3 +22,23 @@ backup_*/
 *.bak*
 *.before_*
 /tmp/
+
+# Never version-control deployment archives, database exports or private keys.
+*.sql
+*.sql.gz
+*.dump
+*.sqlite
+*.db
+*.zip
+*.tar
+*.tar.gz
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+secrets.*
+credentials.json
+*.xlsx
+*.xls
+*.xlsm

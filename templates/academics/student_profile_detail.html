@@ -18,7 +18,7 @@
     <div><dt>Student name</dt><dd>{{ student.user.get_full_name|default:student.user.username }}</dd></div>
     <div><dt>Registration number / login ID</dt><dd>{{ student.user.username }}</dd></div>
     <div><dt>Father's name</dt><dd>{% if student.missing_father_name %}<span class="staff-profile-missing">Not provided</span>{% else %}{{ student.father_name }}{% endif %}</dd></div>
-    <div><dt>WhatsApp number</dt><dd>{% if student.missing_whatsapp_number %}<span class="staff-profile-missing">Not provided</span>{% else %}{{ student.whatsapp_number }}{% endif %}</dd></div>
+    <div><dt>WhatsApp number</dt><dd>{% if student.missing_whatsapp_number %}<span class="staff-profile-missing">Not provided</span>{% else %}<a class="contact-number" href="https://wa.me/{{ student.whatsapp_number|cut:'+' }}" target="_blank" rel="noopener noreferrer" title="Open WhatsApp chat (opens in a new tab)">{{ student.whatsapp_number }}</a>{% endif %}</dd></div>
     <div><dt>Programme</dt><dd>{% if membership %}{{ membership.class_group.programme.name }}{% else %}—{% endif %}</dd></div>
     <div><dt>Class</dt><dd>{% if membership %}{{ membership.class_group.code }} · {{ membership.class_group.name }}{% else %}—{% endif %}</dd></div>
     <div><dt>Active academic term</dt><dd>{% if membership %}{{ membership.term.name }}{% else %}No active enrolment{% endif %}</dd></div>

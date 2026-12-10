@@ -2,7 +2,7 @@
 
 **Academic Attendance & Management**
 
-Clasvanta is a Django-based academic attendance management system for administrators, lecturers, accounts staff, and students. This repository contains the **consolidated v2.8.10 source**: the historical patch releases and the live maintenance patches have been folded into the application files, so a fresh download does **not** require running any `apply_patch.py` or `install_*.py` scripts.
+Clasvanta is a Django-based academic attendance management system for administrators, lecturers, accounts staff, and students. This repository contains the **v2.8.12 Clean (No MCP) source**: the historical patch releases and the live maintenance patches have been folded into the application files, so a fresh download does **not** require running any `apply_patch.py` or `install_*.py` scripts.
 
 ## Current capabilities
 
@@ -31,6 +31,8 @@ Clasvanta is a Django-based academic attendance management system for administra
 - Configurable application branding and separate institute name
 - Installable Progressive Web App (PWA) with refreshed v2.8.8 icons
 - Mobile-first responsive interface
+- External Portal with a configurable HTTPS login link, optional encrypted individual or CSV-imported external credentials, and password re-authentication
+- Direct WhatsApp contact links in staff student profiles and enrolled-student views
 
 ## Roles and permissions
 
@@ -107,6 +109,7 @@ Production PWA installation normally requires HTTPS.
 - MariaDB/MySQL in production
 - SQLite for isolated tests
 - openpyxl for Excel exports
+- cryptography for External Portal AES-256-GCM credential encryption
 
 ## Environment variables and secrets
 
@@ -131,7 +134,7 @@ ATTENDANCE_DB_HOST=localhost
 ATTENDANCE_DB_PORT=3306
 ```
 
-Copy `.env.example` only as a reference for variable names. The committed application settings read the Django secret and database password from environment variables and contain no production password or production Django secret.
+Copy `.env.example` only as a reference for variable names. The committed application settings read the Django secret and database password from environment variables. Set real values privately in your hosting environment; never commit or upload them as release assets. Plesk application environment variables may not be inherited by SSH sessions, so export the same values privately before running management commands. Never publish database exports, populated credential CSVs, private uploads, authentication tokens or encryption keys. Keep the existing `DJANGO_SECRET_KEY` stable when upgrading a deployment with saved External Portal credentials: its derived wrapping key is needed to decrypt them.
 
 ## Clean installation / deployment
 
@@ -154,6 +157,16 @@ python manage.py createsuperuser
 ```
 
 Then configure the WSGI/ASGI host and restart the application. `public/static/`, local backups, private uploads, `.env`, and virtual environments are intentionally not version-controlled.
+
+## Upgrading an existing v2.8.12 deployment
+
+Back up the application and database first. Preserve the production environment, private uploads and existing Django secret. Replace the source tree (do not merely overlay it if obsolete modules remain), install dependencies in the existing virtual environment, inspect `python manage.py migrate --plan`, run required migrations and `collectstatic`, and restart the application. For an installation already running v2.8.12, no additional active application migration is expected from this cleanup.
+
+The former MCP/OAuth integration is no longer part of the application. For installations that previously used it, back up the database and confirm the clean application is running before removing legacy `ai_integration` tables and their associated permissions, content types and migration history. Remove only the legacy integration records; never drop Django system tables or disable foreign-key checking indiscriminately. Fresh installations need no such cleanup.
+
+## External Portal (v2.8.12)
+
+Super Admin can enable the External Portal under Settings, set its display name and official HTTPS login URL, and optionally configure a 32-byte random Base64 encryption key. The portal is disabled by default. Individual credentials or CSV imports are matched to existing student and lecturer accounts; imports are atomic and do not create accounts or change Clasvanta login passwords. CSV templates in the source tree contain headers only. Users can open the official login link and reveal only their own saved credentials after re-entering their Clasvanta password. Sensitive management/reveal actions require production `DEBUG=false`. Credentials are encrypted with AES-256-GCM; the portal key is wrapped using a key derived from the Django secret. Keep keys and populated CSV files private. Remove existing credentials before changing the login URL or encryption key. This is a separate credential-distribution feature, not an MCP integration or single sign-on service.
 
 ## Tests
 
@@ -181,6 +194,16 @@ Open Students → Student profiles from the main application as Admin, Super Adm
 Admin and Super Admin can reset a student password from Enrolled students or Student profiles. Confirm the target student to generate a secure temporary password, shown only on the successful non-cacheable response. Copy it immediately; it is not saved in a session or included in a URL or message. Refreshing/replaying the confirmation cannot reset the password again. Old passwords and existing authenticated sessions become invalid. The student must change the temporary password before completing any missing contact information or accessing academic pages. Resetting does not reactivate an inactive account or alter any academic/contact records.
 
 ## Release history
+
+### v2.8.12 Clean — External Portal and source consolidation
+
+- Preserve the working v2.8.12 academic, attendance, fine, student, accounts and PWA features.
+- Preserve External Portal settings, credential import/reveal, encryption and migrations `0001_initial` and `0002_simple_portal`.
+- Synchronize the live WhatsApp contact links in staff-facing student pages.
+- Remove obsolete patch manifests, install instructions and validation notes; MCP/OAuth runtime code and routes are absent.
+- Preserve existing academic/attendance data and migration history; no new migration for installations already on v2.8.12.
+- Use source-only publication with placeholder environment settings, fictional sample data and header-only external credential templates. Production secrets and data are excluded.
+- The cleaned deployment package passed 110 isolated Django tests; the production migration cleanup is a separate administrator operation.
 
 ### v2.8.10 — Staff student profiles and password reset
 
@@ -276,7 +299,7 @@ These changes were originally shipped as local installer patches and are now par
 
 ## Repository hygiene
 
-The repository should contain deployable source, migrations, tests, templates, static source assets, and examples only. Historical patch installers, patch payloads, local backup directories, generated `public/static/`, database files, imported private spreadsheets, and production secrets are deliberately excluded.
+The repository should contain deployable source, migrations, tests, templates, static source assets, and examples only. Historical patch installers, patch payloads, local backup directories, generated `public/static/`, database files, imported private spreadsheets, virtual environments, deployment archives and production secrets are deliberately excluded. Sample import files are fictional or header-only; do not substitute production records.
 
 ## License
 

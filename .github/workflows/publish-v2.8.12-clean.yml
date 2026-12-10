@@ -1,0 +1,46 @@
+name: Publish Clasvanta v2.8.12 Clean
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-v2.8.12-clean.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-v2-8-12-clean
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Publish source-only release once
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=v2.8.12-clean
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; leaving it unchanged."
+            exit 0
+          fi
+          gh release create "$tag" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Clasvanta v2.8.12 Clean — No MCP" \
+            --latest \
+            --notes-file - <<'NOTES'
+          Consolidated v2.8.12 source-only release.
+
+          - Removes obsolete patch manifests and installation notes. Legacy MCP/OAuth integration is absent.
+          - Preserves the External Portal, academics, attendance, fines, role-based access and PWA functionality.
+          - Synchronizes deployed WhatsApp contact links.
+          - Updates deployment documentation, ignores sensitive local files and uses fictional or header-only CSV examples.
+
+          Existing v2.8.12 deployments need no new application migration for this cleanup. Back up the database and preserve the existing Django secret and production environment. Legacy MCP database cleanup is a separate administrative operation.
+
+          GitHub's automatically generated source archives contain repository source only; production data, secrets, virtual environments, generated static files and private uploads are excluded. See README.md for deployment instructions.
+          NOTES
