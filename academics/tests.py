@@ -17,20 +17,23 @@ class LecturerManagementTests(TestCase):
         response = self.client.post(self.url, {
             'action': 'create', 'teacher_id': 'T-901', 'name': 'Anum Shah',
         })
-        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.status_code, 200)
         teacher = User.objects.get(username='T-901')
         self.assertEqual(teacher.role, 'LECTURER')
         self.assertFalse(teacher.is_staff)
         self.assertTrue(teacher.is_active)
         self.assertTrue(teacher.must_change_password)
-        first_view = self.client.get(self.url)
-        password = first_view.context['credentials']['password']
+        password = response.context['temporary_password']
         self.assertTrue(teacher.check_password(password))
-        self.assertIsNone(self.client.get(self.url).context['credentials'])
+        self.assertIn('no-store', response['Cache-Control'])
+        self.assertNotIn(password, str(dict(self.client.session)))
+        self.assertNotContains(self.client.get(self.url), password)
 
-        self.client.post(self.url, {'action': 'reset_password', 'lecturer_id': str(teacher.pk)})
-        reset_view = self.client.get(self.url)
-        reset_password = reset_view.context['credentials']['password']
+        token = self.client.get(self.url, {'reset': teacher.pk}).context['confirmation_token']
+        reset_view = self.client.post(self.url, {'action': 'reset_password', 'lecturer_id': str(teacher.pk),
+                                                'confirmation_token': token, 'confirm': 'yes'})
+        self.assertEqual(reset_view.status_code, 200)
+        reset_password = reset_view.context['temporary_password']
         teacher.refresh_from_db()
         self.assertTrue(teacher.check_password(reset_password))
         self.assertFalse(teacher.check_password(password))
